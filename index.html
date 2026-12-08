@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Abfahrtstafel</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111317">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <!-- style.css fresh every time, like the scripts below (else a cached old CSS meets new JS after an update) -->
+  <script>document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');</script>
+  <noscript><link rel="stylesheet" href="style.css"></noscript>
+</head>
+<body>
+  <div id="shift">
+  <main class="board">
+
+    <!-- Departures -->
+    <section class="card transit">
+      <header class="card-head">
+        <h2 id="board-title" title="Gedrückt halten: Stationen ändern">Abfahrten</h2>
+        <span id="transit-status" class="status">lädt…</span>
+      </header>
+      <table>
+        <thead>
+          <tr>
+            <th>Linie</th>
+            <th>Richtung</th>
+            <th class="min" colspan="3">min</th>
+          </tr>
+        </thead>
+        <tbody id="departures">
+          <tr><td colspan="5" class="empty">Lade Abfahrten…</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Clock + weather -->
+    <section class="side">
+      <div class="clock-wrap">
+        <div id="clock" class="clock">--:--</div>
+        <div id="date" class="date"></div>
+      </div>
+
+      <div class="card weather">
+        <div class="weather-main">
+          <img id="w-icon" class="w-icon" alt="" src="">
+          <div class="w-text">
+            <div class="w-top">
+              <span id="w-desc" class="w-desc">–</span>
+              <span id="w-temp" class="w-temp">– °C</span>
+            </div>
+            <div id="w-feels" class="w-feels">Gefühlt – °C</div>
+          </div>
+        </div>
+        <div class="w-stats">
+          <span>💧 <b id="w-hum">–</b></span>
+          <span>💨 <b id="w-wind">–</b></span>
+          <span>☁️ <b id="w-cloud">–</b></span>
+        </div>
+        <div id="weather-status" class="status right"></div>
+        <div id="key-form" class="key-form" hidden>
+          <p id="key-msg"></p>
+          <div class="key-row">
+            <input id="key-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="API-Key">
+            <button id="key-save" type="button">Speichern</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="attrib">
+    Daten: Wiener Linien (CC BY 4.0) · OpenWeather · inoffizielles Projekt
+  </footer>
+  </div>
+
+  <!-- Night mode: black cover from NIGHT_START to NIGHT_END (see config.js) -->
+  <div id="night" aria-hidden="true"></div>
+
+  <!-- Load config.js and app.js fresh every time (GitHub Pages caches for ~10 min) -->
+  <script>
+    (function () {
+      var v = Date.now();
+      var cfg = document.createElement("script");
+      cfg.src = "config.js?v=" + v;
+      cfg.onload = function () {
+        var app = document.createElement("script");
+        app.src = "app.js?v=" + v;
+        document.body.appendChild(app);
+      };
+      document.body.appendChild(cfg);
+
+      // Makes the board installable as a full-screen app (caches nothing)
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      }
+    })();
+  </script>
+</body>
+</html>
