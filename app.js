@@ -345,13 +345,124 @@
       $("w-hum").textContent = `${w.main.humidity} %`;
       $("w-wind").textContent = `${(w.wind.speed * 3.6).toFixed(1)} km/h`; // m/s → km/h
       $("w-cloud").textContent = `${w.clouds?.all ?? 0} %`;
-      const icon = w.weather?.[0]?.icon;
-      if (icon) $("w-icon").src = `https://openweathermap.org/img/wn/${icon}@4x.png`;
+      const icon = w.weather?.[0]?.icon || "";
+      $("w-icon").innerHTML = weatherIcon(icon);
+      $("w-icon").setAttribute("aria-label", desc);
+      currentWx = { temp: w.main.temp, icon };
       setStatus("weather-status", "");
     } catch (e) {
       console.error("OpenWeather:", e);
       setStatus("weather-status", "Wetter nicht verfügbar – " + e.message, "err");
+      return;
     }
+    await loadForecast(key);
+  }
+
+  // ------------------------------------------------------------------
+  //  Forecast: today's periods (FORECAST_PERIODS), from the 3-hour forecast
+  // ------------------------------------------------------------------
+  const PERIODS = (Array.isArray(C.FORECAST_PERIODS) ? C.FORECAST_PERIODS : [])
+    .filter((p) => Array.isArray(p) && p.length === 2 && p[0] < p[1]);
+  const STEP_MS = 3 * 3600 * 1000;   // one forecast entry covers 3 hours
+  let forecast = [];                 // [{t: ms, temp, icon}]
+  let currentWx = null;              // latest current weather {temp, icon}
+
+  async function loadForecast(key) {
+    if (!PERIODS.length || !C.OPENWEATHER_FORECAST_URL) return;
+    try {
+      const res = await fetch(C.OPENWEATHER_FORECAST_URL.replace("{KEY}", encodeURIComponent(key)), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const json = await res.json();
+      forecast = (json.list || []).map((e) => ({ t: e.dt * 1000, temp: e.main?.temp, icon: e.weather?.[0]?.icon || "" }))
+        .filter((e) => typeof e.temp === "number");
+    } catch (e) {
+      console.error("OpenWeather forecast:", e);
+      setStatus("weather-status", "Prognose nicht verfügbar – " + e.message, "warn");
+    }
+    renderForecast();
+  }
+
+  // Epoch ms of today's hour h in Vienna (h = 24 is midnight at the end of today)
+  function viennaToday(h) {
+    const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" })
+      .format(new Date()).split("-").map(Number);
+    const guess = Date.UTC(ymd[0], ymd[1] - 1, ymd[2], h);
+    const offset = (t) => {   // Vienna's UTC offset at instant t, in ms
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+        .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+      return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - t;
+    };
+    return guess - offset(guess - offset(guess));
+  }
+
+  // Most notable weather wins: a rainy hour beats a sunny one
+  const ICON_RANK = ["01", "02", "03", "04", "50", "10", "09", "13", "11"];
+  const rank = (icon) => ICON_RANK.indexOf(String(icon).slice(0, 2));
+
+  function renderForecast() {
+    const box = $("forecast");
+    if (!PERIODS.length || (!forecast.length && !currentWx)) { box.hidden = true; return; }
+    const now = Date.now();
+    box.innerHTML = PERIODS.map(([from, to]) => {
+      const start = viennaToday(from), end = viennaToday(to);
+      // An entry belongs to the period that contains its middle (works for CET and CEST)
+      const items = forecast.filter((e) => e.t + STEP_MS / 2 >= start && e.t + STEP_MS / 2 < end && e.t + STEP_MS > now);
+      if (now >= start && now < end && currentWx) items.unshift(currentWx);   // the period we're in: now + rest
+      const label = `${from}–${to}`;
+      if (now >= end || !items.length)
+        return `<div class="fc past"><span class="fc-time">${label}</span><span class="fc-icon"></span><span class="fc-temp">–</span></div>`;
+      const temp = Math.round(items.reduce((sum, e) => sum + e.temp, 0) / items.length);
+      const icon = items.reduce((best, e) => (rank(e.icon) > rank(best.icon) ? e : best)).icon;
+      return `<div class="fc"><span class="fc-time">${label}</span><span class="fc-icon">${weatherIcon(icon)}</span>` +
+             `<span class="fc-temp">${temp}°</span></div>`;
+    }).join("");
+    box.hidden = false;
+  }
+
+  // ------------------------------------------------------------------
+  //  Weather icons: small inline SVGs (64×64), chosen by OpenWeather's
+  //  icon code ("01d" … "50n"). Colours come from style.css (.ic-*).
+  // ------------------------------------------------------------------
+  function sunSvg(cx, cy, r) {
+    let rays = "";
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4, c = Math.cos(a), s = Math.sin(a);
+      const f = (n) => n.toFixed(1);
+      rays += `<line x1="${f(cx + c * (r + 4))}" y1="${f(cy + s * (r + 4))}" x2="${f(cx + c * (r + 9))}" y2="${f(cy + s * (r + 9))}"/>`;
+    }
+    return `<g class="ic-sun"><circle cx="${cx}" cy="${cy}" r="${r}"/>${rays}</g>`;
+  }
+  // Crescent moon, drawn around (32, 32); scale + move for the small one
+  const moonSvg = (tf = "") => `<path class="ic-moon" transform="${tf}" d="M31 14A18 18 0 1 0 49.4 36.6A15 15 0 0 1 31 14Z"/>`;
+  // Cloud as one outline, so its edge (card colour) separates it from what's behind
+  const cloudSvg = (tf = "", cls = "ic-cloud") =>
+    `<path class="${cls}" transform="${tf}" d="M22 46A10 10 0 1 1 21.6 26A13 13 0 0 1 46.9 28.2A9 9 0 0 1 45 46Z"/>`;
+  const flakeSvg = (cx, cy) => [0, 60, 120].map((deg) => {
+    const a = (deg * Math.PI) / 180, dx = (Math.cos(a) * 4).toFixed(1), dy = (Math.sin(a) * 4).toFixed(1);
+    return `<line x1="${cx - dx}" y1="${cy - dy}" x2="${cx + +dx}" y2="${cy + +dy}"/>`;
+  }).join("");
+
+  function weatherIcon(code) {
+    const night = String(code).endsWith("n");
+    const small = night ? moonSvg("translate(24 23) scale(.72) translate(-32 -32)") : sunSvg(23, 22, 8);
+    const up = "translate(0 -6)";
+    let body;
+    switch (String(code).slice(0, 2)) {
+      case "01": body = night ? moonSvg() : sunSvg(32, 32, 12); break;
+      case "02": body = small + cloudSvg("translate(7 9) scale(.9)"); break;
+      case "03": body = cloudSvg("translate(0 2)"); break;
+      case "04": body = cloudSvg("translate(4 -8) scale(.8)", "ic-cloud dark") + cloudSvg("translate(-2 4)"); break;
+      case "09":
+      case "10": body = cloudSvg(up) + `<g class="ic-rain"><line x1="24" y1="46" x2="21" y2="55"/>` +
+                        `<line x1="34" y1="46" x2="31" y2="55"/><line x1="44" y1="46" x2="41" y2="55"/></g>`; break;
+      case "11": body = cloudSvg(up, "ic-cloud dark") + `<path class="ic-bolt" d="M35 38L26 51H32L28 61L41 46H34.5L38 38Z"/>`; break;
+      case "13": body = cloudSvg(up) + `<g class="ic-snow">${flakeSvg(22, 51) + flakeSvg(33, 56) + flakeSvg(44, 51)}</g>`; break;
+      case "50": body = `<g class="ic-fog"><line x1="12" y1="22" x2="46" y2="22"/><line x1="18" y1="31" x2="52" y2="31"/>` +
+                        `<line x1="12" y1="40" x2="46" y2="40"/><line x1="20" y1="49" x2="52" y2="49"/></g>`; break;
+      default: return "";
+    }
+    return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
   }
 
   // ------------------------------------------------------------------
@@ -436,6 +547,7 @@
 
   loadWeather();
   setInterval(loadWeather, C.WEATHER_REFRESH_SECONDS * 1000);
+  setInterval(renderForecast, 60 * 1000);   // periods that just ended turn grey
 
   // Burn-in protection: glide the whole board to a new random offset
   // every few minutes, so no pixel shows the exact same thing forever.

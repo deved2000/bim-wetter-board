@@ -17,6 +17,16 @@ window.BOARD_CONFIG = {
 
   WEATHER_REFRESH_SECONDS: 600,   // every 10 min (free tier is plenty)
 
+  // Forecast row under the weather card: today's periods as [from, to] hours
+  // (Vienna time, 24 = midnight). Each shows the average temperature and the
+  // most notable weather (thunder > snow > rain > fog > clouds > sun).
+  // Periods that are over are shown greyed out. [] = no forecast row.
+  FORECAST_PERIODS: [[6, 12], [12, 18], [18, 24]],
+
+  // 5-day / 3-hour forecast (free tier, same key). Fetched with the current weather.
+  OPENWEATHER_FORECAST_URL:
+    "https://api.openweathermap.org/data/2.5/forecast?lat=48.2082&lon=16.3738&units=metric&lang=de&appid={KEY}",
+
   // ---------- Wiener Linien ----------
   // Stations are chosen on each device (setup screen, saved in that browser).
   // Open the setup screen: add ?setup to the URL, or press and hold the
