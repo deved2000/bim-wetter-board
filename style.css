@@ -127,7 +127,27 @@ td.empty   { text-align: center; color: var(--muted); padding: 2em; }
 
 .weather { padding-top: 1rem; }
 .weather-main { display: flex; align-items: center; gap: 1rem; padding: 0 1.2rem; }
-.w-icon { width: clamp(90px, 13vw, 180px); height: auto; flex: none; }
+.w-icon { width: clamp(80px, 11vw, 150px); aspect-ratio: 1; flex: none; }
+.w-icon svg, .fc-icon svg { display: block; width: 100%; height: 100%; }
+
+/* Weather icon colours (inline SVGs from app.js) */
+.ic-sun circle { fill: #f5b301; }
+.ic-sun line   { stroke: #f5b301; stroke-width: 3.5; stroke-linecap: round; }
+.ic-moon       { fill: #e9d27a; }
+.ic-cloud      { fill: #aab2bd; stroke: var(--card); stroke-width: 3; }
+.ic-cloud.dark { fill: #7d8693; }
+.ic-rain line  { stroke: #3b8fe0; stroke-width: 3.5; stroke-linecap: round; }
+.ic-snow line  { stroke: #5fa3e3; stroke-width: 2.5; stroke-linecap: round; }
+.ic-bolt       { fill: #f5b301; }
+.ic-fog line   { stroke: #aab2bd; stroke-width: 4; stroke-linecap: round; }
+
+/* Forecast row: today's periods */
+.forecast { display: flex; justify-content: space-around; padding: .6rem 1rem; }
+.fc { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+.fc-time { color: var(--muted); font-size: clamp(.9rem, 1.5vw, 1.2rem); font-variant-numeric: tabular-nums; }
+.fc-icon { width: clamp(32px, 4.5vw, 56px); aspect-ratio: 1; }
+.fc-temp { font-weight: 800; font-size: clamp(1.2rem, 2.4vw, 2rem); font-variant-numeric: tabular-nums; }
+.fc.past { opacity: .35; }
 .w-text { flex: 1; min-width: 0; }
 .w-top  { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .w-desc { font-size: clamp(1rem, 1.7vw, 1.4rem); font-weight: 600; }
@@ -200,7 +220,12 @@ td.empty   { text-align: center; color: var(--muted); padding: 2em; }
   .date { font-size: clamp(.8rem, 4.5vh, 1.1rem); margin-top: .15em; }
   .weather { padding-top: .5rem; }
   .weather-main { padding: 0 .8rem; gap: .6rem; }
-  .w-icon { width: clamp(56px, 18vh, 110px); }
+  .w-icon { width: clamp(48px, 15vh, 96px); }
+  .forecast { padding: .25rem .6rem; }
+  .fc { gap: .3rem; }
+  .fc-time { font-size: clamp(.7rem, 3.6vh, .95rem); }
+  .fc-icon { width: clamp(22px, 8vh, 40px); }
+  .fc-temp { font-size: clamp(.95rem, 5.5vh, 1.4rem); }
   .w-desc { font-size: clamp(.75rem, 4vh, 1rem); }
   .w-temp { font-size: clamp(1.1rem, 7vh, 1.8rem); }
   .w-feels { font-size: clamp(1.3rem, 9vh, 2.4rem); white-space: nowrap; }
@@ -366,4 +391,6 @@ td.empty   { text-align: center; color: var(--muted); padding: 2em; }
 /* Dark mode follows the tablet's system setting */
 @media (prefers-color-scheme: dark) {
   :root { --bg:#111317; --card:#1a1d22; --line:#2a2e35; --text:#f1f2f4; --muted:#8d939c; }
+  .ic-cloud      { fill: #c3c9d2; }
+  .ic-cloud.dark { fill: #8a929e; }
 }

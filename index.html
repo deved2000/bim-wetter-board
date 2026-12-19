@@ -51,7 +51,7 @@
 
       <div class="card weather">
         <div class="weather-main">
-          <img id="w-icon" class="w-icon" alt="" src="">
+          <div id="w-icon" class="w-icon" role="img"></div>
           <div class="w-text">
             <div class="w-top">
               <span id="w-desc" class="w-desc">–</span>
@@ -74,6 +74,9 @@
           </div>
         </div>
       </div>
+
+      <!-- Forecast for today's periods (FORECAST_PERIODS in config.js) -->
+      <div id="forecast" class="card forecast" hidden></div>
     </section>
 
   </main>

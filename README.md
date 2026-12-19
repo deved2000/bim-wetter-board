@@ -1,7 +1,7 @@
 # Abfahrtstafel Wien
 
 A departure board for your front door: the next trams, buses and U-Bahn trains at the stations near your home,
-plus the current Vienna weather and a clock. It runs in the browser of an old phone or tablet on the wall.
+plus the current Vienna weather, a forecast for today (6–12, 12–18, 18–24) and a clock. It runs in the browser of an old phone or tablet on the wall.
 
 Unofficial project, not affiliated with Wiener Linien. Data: Wiener Linien (CC BY 4.0), OpenWeather.
 
@@ -39,7 +39,7 @@ The weather card needs a free "API key" from OpenWeather, a kind of password tha
 4. **Wait.** A new key only works after **up to 2 hours**. Before that the board says the key is invalid. Just
    enter it again later.
 
-The free plan is plenty: the board asks for the weather every 10 minutes, about 100 times a day, and the free plan
+The free plan is plenty: the board asks for the weather and the forecast every 10 minutes, about 200 times a day, and the free plan
 allows 1,000,000 requests a month.
 
 When you open the board, the weather card shows an input field: paste the key there and tap **Speichern**.
@@ -112,7 +112,7 @@ How often the board updates:
 | What | How often |
 |---|---|
 | Departures | every **30 seconds** (in between, the minutes count down on their own) |
-| Weather | every **10 minutes** |
+| Weather + forecast | every **10 minutes** |
 | Whole page | reloads itself every **6 hours** (not while in full screen, so it doesn't drop out of it) |
 
 The small text at the top right of the departures shows **"Live · time of the last update"**. If it says
@@ -162,6 +162,8 @@ run their own copy or change the code.
 | `TRANSIT_REFRESH_SECONDS` | `30` | Departure updates (Wiener Linien asks for at least 15 s) |
 | `WEATHER_REFRESH_SECONDS` | `600` | Weather updates |
 | `OPENWEATHER_URL` | Vienna, metric, German | Weather request; `{KEY}` is replaced with the key |
+| `FORECAST_PERIODS` | `[[6,12],[12,18],[18,24]]` | Today's forecast periods in hours: average temperature + most notable weather; past periods are greyed out (`[]` = no forecast row) |
+| `OPENWEATHER_FORECAST_URL` | Vienna, metric, German | Forecast request (5-day / 3-hour, free plan) |
 | `CORS_PROXIES` | owner's worker | Proxy address(es); `{URL}` = encoded Wiener Linien URL |
 | `NIGHT_START` / `NIGHT_END` | `22:00` / `06:00` | Night mode window, Vienna time (`NIGHT_START: ""` = off) |
 | `NIGHT_TAP_WAKE_SECONDS` | `60` | How long a tap wakes the board at night |
